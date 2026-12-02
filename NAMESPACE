@@ -13,6 +13,8 @@ importFrom(dplyr,
   filter,
   group_by,
   mutate,
+  n,
+  rowwise,
   select,
   ungroup
 )

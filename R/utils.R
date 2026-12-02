@@ -146,10 +146,10 @@ prob.list <- function(predictions, titles, labels) {
   predicted_labels <- predictions$probabilities %>%
     tibble::as_tibble() %>%
     dplyr::select(where(is.numeric)) %>%
-    dplyr::pivot_longer(everything(), names_to = "label") %>%
+    tidyr::pivot_longer(everything(), names_to = "label") %>%
     dplyr::mutate(
 	   i = rep(
-		   1:(n() / length(unique(label))),
+		   1:(dplyr::n() / length(unique(label))),
 		   each = length(unique(label))
 		   )
 	   ) %>%
@@ -158,8 +158,8 @@ prob.list <- function(predictions, titles, labels) {
      dplyr::ungroup()
 
   prob$prediction <- predicted_labels$label
-  prob$true_label <- prob$labels
-  prob <- dplyr::mutate(prob %>% rowwise(), accurate = prediction == true_label) %>% ungroup()
+  prob$true_label <- labels
+  prob <- dplyr::mutate(prob %>% dplyr::rowwise(), accurate = prediction == true_label) %>% dplyr::ungroup()
     # mutate(prediction = colnames(data)[prediction_i])
 
   structure(prob, class = c("prob", class(prob)))
