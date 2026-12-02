@@ -1,11 +1,6 @@
 # Utility functions for R programming --------------------------
 
-library(rlang)
-library(tidyverse)
-
-# add the C++ compiled functions
-require(Rcpp)
-sourceCpp("src/utils.cpp")
+# add the C++ compiled functions NOTE, NOW HANDLED BY PACKAGE
 
 ## Debugging ------------------------------------
 
@@ -126,11 +121,10 @@ prob <- function(x, ...) {
 #'
 #' @return Object of class 'prob'
 #' @export
-prob.LiblineaR <- function(model, training_data, labels) {
-  require(LiblineaR)
+prob.LiblineaR <- function(model, training_data, titles, labels) {
 	pred <- predict(model, training_data, proba = TRUE)
 
-	prob.list(pred, labels)
+	prob.list(pred, titles, labels)
 }
 
 #' prob.list
@@ -138,33 +132,34 @@ prob.LiblineaR <- function(model, training_data, labels) {
 #' From the results of `LiblineaR::predict.LiblineaR()`, get a table summarizing the accuracy and the predicted labels alongside the true labels
 #'
 #' @param predictions Output of `LiblineaR::predict.LiblineaR()`
-#' @param titles A character vector of titles, which should be equal in length to the predictions
+#' @param titles A character vector of titles, which should be equal in length to the predictions. NOTE: vectorized_title_segment() is no longer used in this function, and must be called on this argument before passing it here.
+#' @param labels A character vector of true labels to test accuracy agains, which should be equal in length to the predictions.
 #'
 #' @return An object of class "prob"
 #' @export
-prob.list <- function(predictions, titles) {
+prob.list <- function(predictions, titles, labels) {
   stopifnot("`titles` is the wrong length; must match rows in predictions" = nrow(predictions) == length(titles))
   prob <- predictions$probabilities %>%
-    as_tibble() %>%
-    mutate(title = titles)
+    tibble::as_tibble() %>%
+    dplyr::mutate(title = titles)
 
   predicted_labels <- predictions$probabilities %>%
-    as_tibble() %>%
-    select(where(is.numeric)) %>%
-    pivot_longer(everything(), names_to = "label") %>%
-    mutate(
+    tibble::as_tibble() %>%
+    dplyr::select(where(is.numeric)) %>%
+    dplyr::pivot_longer(everything(), names_to = "label") %>%
+    dplyr::mutate(
 	   i = rep(
 		   1:(n() / length(unique(label))),
 		   each = length(unique(label))
 		   )
 	   ) %>%
-     group_by(i) %>%
-     filter(value == max(value)) %>%
-     ungroup()
+     dplyr::group_by(i) %>%
+     dplyr::filter(value == max(value)) %>%
+     dplyr::ungroup()
 
   prob$prediction <- predicted_labels$label
-  prob$true_label <- classifier_name_lookup[vectorized_title_segment(prob$title)]
-  prob <- mutate(prob %>% rowwise(), accurate = prediction == true_label) %>% ungroup()
+  prob$true_label <- prob$labels
+  prob <- dplyr::mutate(prob %>% rowwise(), accurate = prediction == true_label) %>% ungroup()
     # mutate(prediction = colnames(data)[prediction_i])
 
   structure(prob, class = c("prob", class(prob)))
@@ -180,7 +175,6 @@ prob.list <- function(predictions, titles) {
 #' @export
 report_prob <- function(x) {
   stopifnot("'x' must be a prob object from the `prob()` function" = "prob" %in% class(x))
-  require(glue)
   cat("Accuracy: ", sum(x$accurate) / nrow(x), "\n")
   for (name in unique(x$true_label)) {
 	  author <- name
@@ -190,7 +184,6 @@ report_prob <- function(x) {
 
 calculate_precision <- function(x, average_type = "macro") {
 	stopifnot("Object must be class 'prob'" = "prob" %in% class(x))
-	require(logger)
 
 	precision <- function(prob_obj) {
 		true_positives <- nrow(prob_obj[prob_obj$accurate,])
@@ -203,17 +196,16 @@ calculate_precision <- function(x, average_type = "macro") {
 		true_labels <- unique(x$true_label)
 		precisions <- vector("double", length(true_labels))
 		for (i in seq_along(true_labels))
-		  precisions[i] <- precision(x %>% filter(prediction == true_labels[i]))
+		  precisions[i] <- precision(x %>% dplyr::filter(prediction == true_labels[i]))
 	} else {
 		stop("Unsupported type given to 'average_type'")
 	}
-	log_debug(glue::glue("Precision is {mean(precisions)}"))
+	logger::log_debug(glue::glue("Precision is {mean(precisions)}"))
 	mean(precisions)
 }
 
 calculate_recall <- function(x, average_type = "macro") {
 	stopifnot("Object 'x' must be class 'prob'" = "prob" %in% class(x))
-	require(logger)
 
 	recall <- function(prob_obj) {
 		true_positives <- nrow(prob_obj[prob_obj$accurate,])
@@ -228,16 +220,19 @@ calculate_recall <- function(x, average_type = "macro") {
 		true_labels <- unique(x$true_label)
 		recalls <- vector("double", length(true_labels))
 		for (i in seq_along(true_labels))
-		  recalls[i] <- recall(x %>% filter(true_label == true_labels[i]))
+		  recalls[i] <- recall(x %>% dplyr::filter(true_label == true_labels[i]))
 	} else {
 		stop("Unsupported type given to 'average_type'")
 	}
-	log_debug(glue::glue("Recall is {mean(recalls)}"))
+	logger::log_debug(glue::glue("Recall is {mean(recalls)}"))
 	mean(recalls)
 }
+
 fmeasure <- function(x, ...) {
 	UseMethod("fmeasure")
 }
+
+
 fmeasure.prob <- function(x, beta = 1) {
 	pr <- calculate_precision(x)
 	re <- calculate_recall(x)
@@ -266,10 +261,23 @@ fmeasure_test <- function(...) {
 	UseMethod("fmeasure_test")
 }
 
-fmeasure_test.LiblineaR <- function(model1, model2, training_data, training_data2, titles) {
+#' fmeasure_test.LiblineaR
+#'
+#' @param model1
+#' @param model2
+#' @param training_data
+#' @param training_data2
+#' @param titles
+#' @param labels
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+fmeasure_test.LiblineaR <- function(model1, model2, training_data, training_data2, titles, labels) {
   if (missing(training_data2))
     training_data2 <- training_data
-	fmeasure_test.prob(prob.LiblineaR(model1, training_data, titles), prob.LiblineaR(model2, training_data2, titles))
+	fmeasure_test.prob(prob.LiblineaR(model1, training_data, titles, labels), prob.LiblineaR(model2, training_data2, titles, labels))
 }
 
 #' fmeasure_test
@@ -293,8 +301,8 @@ fmeasure_test.prob <- function(prob_obj1, prob_obj2) {
 	rows_1 <- nrow(prob_obj1)
 	rows_2 <- nrow(prob_obj2)
 	# sample the rows with replacement
-	require(progress)
-	pb <- progress_bar$new(total = n_boot)
+
+	pb <- progress::progress_bar$new(total = n_boot)
 	for (i in 1:n_boot) {
 		row_select1 <- sample(1:rows_1, rows_1, replace = TRUE)
 		row_select2 <- sample(1:rows_2, rows_2, replace = TRUE)
