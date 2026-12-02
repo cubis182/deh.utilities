@@ -1,0 +1,314 @@
+# Utility functions for R programming --------------------------
+
+library(rlang)
+library(tidyverse)
+
+# add the C++ compiled functions
+require(Rcpp)
+sourceCpp("src/utils.cpp")
+
+## Debugging ------------------------------------
+
+# Like setting `options(warn = 2)`, this turns warnings into errors, but only
+# for the expression given. It also opens recover() on the call stack.
+inspect <- function(expr, conditions = c("message", "warning", "error")) {
+  rec <- function(cnd) {
+    recover()
+    stop(cnd$message)
+  }
+
+  withCallingHandlers(
+    message = if ("message" %in% conditions) rec else function(cnd) message(cnd),
+    warning = if ("warning" %in% conditions) rec else function(cnd) warning(cnd),
+    error = if ("error" %in% conditions) rec else function(cnd) stop(cnd),
+    expr
+  )
+}
+
+## Matrices ---------------------------------------
+
+# TODO NEEDS TEST, make sure results are all valid row numbers (seq_along(dim(matrix)[[1]]))
+indices_to_row <- function(indices, matrix) {
+  stopifnot(is.numeric(indices) && is.matrix(matrix))
+  # getting the row number this way is slightly faster than nrow()
+  row_nums <- indices %% dim(matrix)[[1]]
+  # Not ready yet! 0 should be replaced with the highest row number
+  row_nums[which(row_nums == 0)] <- dim(matrix)[[1]]
+  row_nums
+}
+
+
+## Dissimilarity Matrices -------------------------------
+
+# Functions for making fake dissimilarity matrices with certain specifications. The first step is various helper functions for creating matrices of the right type:
+
+#' diag_dist
+#'
+#' Internal function. Used to generate a base dissimilarity matrix where all have the value of 1. Is content with the default `as.dist()` behavior, as the diagonals, upper section, etc. can be added later by modifying its attributes.
+#'
+#'
+#' @param nrow Number of rows in the matrix.
+#' @param names Names given to the rows and columns; is `letters[1:nrow]` by default
+#' @param similarity If true, flips the matrix to a similarity instead of dissimilarity matrix
+#'
+#' @return
+diag_dist <- function(nrow, names = letters[1:nrow], similarity = FALSE) {
+  try_fetch(
+    error = function(cnd) abort("Nrow must be above 0", parent = cnd),
+    expr = mat <- diag(1, nrow)
+  )
+  colnames(mat) <- names
+  rownames(mat) <- names
+  if (similarity) {
+    return(as.dist(mat))
+  }
+  as.dist(abs(mat - 1))
+}
+
+
+#' lower_size
+#'
+#' Returns the number of dissimilarities in a dissimilarity matrix when given a matrix of dissimilarities. It calculates the number of cells excluding the upper part and the diagonal.
+#'
+#' @param m A numeric matrix
+#'
+#' @return An integer
+#' @export
+lower_size <- function(m) {
+  stopifnot("Dissimilarity matrix must have same number of columns and rows" = nrow(m) == ncol(m))
+  stopifnot("Matrix must have length > 0" = length(m) > 0)
+  ((nrow(m)**2) - nrow(m)) / 2
+}
+
+vector_to_dist <- function(x, names = letters[1:num_rows_from_lower(x)]) {}
+
+
+#' num_rows_from_lower
+#'
+#' @param x Deprecated in favor of a C++ implementation. Output of `lower_size()` function, or just the number of cells in a dist object.
+#'
+#' @return Number of original rows
+#' @export
+num_rows_from_lower_r <- function(x) {
+  b <- 0
+  i <- 1
+  while (x != b) {
+    b <- b + i
+    i <- i + 1
+
+    if (b > x) {
+      stop("Could not converge on a value")
+    }
+  }
+  i
+}
+
+# tests whether the dist is the same as the matrix it came from
+test_dist_equality <- function(mat, dist) {}
+
+# Regression
+
+confusion_matrix <- function(x) {
+
+}
+
+prob <- function(x, ...) {
+	UseMethod("prob")
+}
+
+#' prob.LiblineaR
+#'
+#' Interface for passing LiblineaR predictions on to the 'prob' function to generate a report
+#'
+#' @param model A LiblineaR model
+#' @param training_data The training data set
+#' @param labels The titles (citation, used only for labeling). This is not the classification labels.
+#'
+#' @return Object of class 'prob'
+#' @export
+prob.LiblineaR <- function(model, training_data, labels) {
+  require(LiblineaR)
+	pred <- predict(model, training_data, proba = TRUE)
+
+	prob.list(pred, labels)
+}
+
+#' prob.list
+#'
+#' From the results of `LiblineaR::predict.LiblineaR()`, get a table summarizing the accuracy and the predicted labels alongside the true labels
+#'
+#' @param predictions Output of `LiblineaR::predict.LiblineaR()`
+#' @param titles A character vector of titles, which should be equal in length to the predictions
+#'
+#' @return An object of class "prob"
+#' @export
+prob.list <- function(predictions, titles) {
+  stopifnot("`titles` is the wrong length; must match rows in predictions" = nrow(predictions) == length(titles))
+  prob <- predictions$probabilities %>%
+    as_tibble() %>%
+    mutate(title = titles)
+
+  predicted_labels <- predictions$probabilities %>%
+    as_tibble() %>%
+    select(where(is.numeric)) %>%
+    pivot_longer(everything(), names_to = "label") %>%
+    mutate(
+	   i = rep(
+		   1:(n() / length(unique(label))),
+		   each = length(unique(label))
+		   )
+	   ) %>%
+     group_by(i) %>%
+     filter(value == max(value)) %>%
+     ungroup()
+
+  prob$prediction <- predicted_labels$label
+  prob$true_label <- classifier_name_lookup[vectorized_title_segment(prob$title)]
+  prob <- mutate(prob %>% rowwise(), accurate = prediction == true_label) %>% ungroup()
+    # mutate(prediction = colnames(data)[prediction_i])
+
+  structure(prob, class = c("prob", class(prob)))
+}
+
+#' report_prob
+#'
+#' Prints a report of the accuracy of a 'prob' object
+#'
+#' @param x An object of class 'prob'
+#'
+#' @return NULL
+#' @export
+report_prob <- function(x) {
+  stopifnot("'x' must be a prob object from the `prob()` function" = "prob" %in% class(x))
+  require(glue)
+  cat("Accuracy: ", sum(x$accurate) / nrow(x), "\n")
+  for (name in unique(x$true_label)) {
+	  author <- name
+	  cat(glue::glue("Accuracy when true author is {author}: "), sum(x$accurate[x$true_label == author]) / nrow(x[x$true_label == author,]), "\n")
+  }
+}
+
+calculate_precision <- function(x, average_type = "macro") {
+	stopifnot("Object must be class 'prob'" = "prob" %in% class(x))
+	require(logger)
+
+	precision <- function(prob_obj) {
+		true_positives <- nrow(prob_obj[prob_obj$accurate,])
+		true_pos_false_pos <- nrow(prob_obj)
+
+		true_positives / true_pos_false_pos
+	}
+	if (average_type == "macro") {
+		# Precision = true_positives / (true_positives + false_positives)
+		true_labels <- unique(x$true_label)
+		precisions <- vector("double", length(true_labels))
+		for (i in seq_along(true_labels))
+		  precisions[i] <- precision(x %>% filter(prediction == true_labels[i]))
+	} else {
+		stop("Unsupported type given to 'average_type'")
+	}
+	log_debug(glue::glue("Precision is {mean(precisions)}"))
+	mean(precisions)
+}
+
+calculate_recall <- function(x, average_type = "macro") {
+	stopifnot("Object 'x' must be class 'prob'" = "prob" %in% class(x))
+	require(logger)
+
+	recall <- function(prob_obj) {
+		true_positives <- nrow(prob_obj[prob_obj$accurate,])
+		# since we only pass ones with the correct true label,
+		#  we don't have to do any other filtering
+		false_and_true_positives <- nrow(prob_obj)
+		true_positives / false_and_true_positives
+	}
+
+	if (average_type == "macro") {
+
+		true_labels <- unique(x$true_label)
+		recalls <- vector("double", length(true_labels))
+		for (i in seq_along(true_labels))
+		  recalls[i] <- recall(x %>% filter(true_label == true_labels[i]))
+	} else {
+		stop("Unsupported type given to 'average_type'")
+	}
+	log_debug(glue::glue("Recall is {mean(recalls)}"))
+	mean(recalls)
+}
+fmeasure <- function(x, ...) {
+	UseMethod("fmeasure")
+}
+fmeasure.prob <- function(x, beta = 1) {
+	pr <- calculate_precision(x)
+	re <- calculate_recall(x)
+	((beta + 1) * pr * re) / ((beta**2) * pr + re)
+}
+
+#' fmeasure.LiblineaR
+#'
+#' Given a LiblineaR model, the training data set, and the titles (citation, not author labels), generate an F-measure.
+#'
+#'
+#' @param x LiblineaR model
+#' @param training_data Training data set
+#' @param titles A vector of titles which should be equal to `nrow(training_data)`
+#' @param beta Beta parameter for the F-measure, defaults to 0, which ways precision and recall equally
+#'
+#' @return A single F-measure value (double)
+#' @export
+fmeasure.LiblineaR <- function(x, training_data, titles, beta = 1) {
+	prob_x <- prob(x, training_data, titles)
+
+	fmeasure.prob(prob_x)
+}
+
+fmeasure_test <- function(...) {
+	UseMethod("fmeasure_test")
+}
+
+fmeasure_test.LiblineaR <- function(model1, model2, training_data, training_data2, titles) {
+  if (missing(training_data2))
+    training_data2 <- training_data
+	fmeasure_test.prob(prob.LiblineaR(model1, training_data, titles), prob.LiblineaR(model2, training_data2, titles))
+}
+
+#' fmeasure_test
+#'
+#' Returns the effect size and significance of `fmeasure(prob_obj2)` - `fmeasure(prob_obj1)`. Based on the procedure in Ch. 4 of Jurafsky and Martin
+#'
+#' @param prob_obj1 Object of class 'prob'
+#' @param prob_obj2 Object of class 'prob' generated from new model
+#'
+#' @return A list with names $obj1_f, $obj2_f (both of which are the F-measure for each model), $effectsize, $pvalue, and $bootstrap
+#' @export
+fmeasure_test.prob <- function(prob_obj1, prob_obj2) {
+	stopifnot("Both arguments must be of class 'prob'" = "prob" %in% class(prob_obj1) && "prob" %in% class(prob_obj2))
+	if (nrow(prob_obj1) != nrow(prob_obj2)) {
+	  warning("Objects have different length of observations; ignore this if intentionally giving two separate models on different data sets")
+	}
+
+	n_boot <- 1000
+	delta <- fmeasure(prob_obj2) - fmeasure(prob_obj1)
+	f_deltas <- vector("numeric", n_boot)
+	rows_1 <- nrow(prob_obj1)
+	rows_2 <- nrow(prob_obj2)
+	# sample the rows with replacement
+	require(progress)
+	pb <- progress_bar$new(total = n_boot)
+	for (i in 1:n_boot) {
+		row_select1 <- sample(1:rows_1, rows_1, replace = TRUE)
+		row_select2 <- sample(1:rows_2, rows_2, replace = TRUE)
+		fx1 <- fmeasure(prob_obj1[row_select1,])
+		fx2 <- fmeasure(prob_obj2[row_select2,])
+		f_deltas[i] <- fx2 - fx1
+		pb$tick()
+	}
+
+	list(
+	     obj1_f = fmeasure(prob_obj1),
+	     obj2_f = fmeasure(prob_obj2),
+	     effectsize = delta,
+	     pvalue = length(f_deltas[f_deltas >= (2 * delta)]) / length(f_deltas),
+	     bootstrap = f_deltas
+	     )
+}
