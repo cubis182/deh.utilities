@@ -14,6 +14,7 @@
 #' @importFrom logger log_debug
 #' @importFrom magrittr %>%
 #' @importFrom progress progress_bar
+#' @importFrom purrr map_lgl
 #' @importFrom tibble as_tibble
 #' @importFrom tidyr pivot_longer
 ## usethis namespace: end
