@@ -187,6 +187,16 @@ report_prob <- function(x) {
   }
 }
 
+
+#' calculate_precision
+#'
+#' @param x Object of class "prob"
+#' @param average_type Character, currently must be "macro". In the future, giving "micro" will allow computing micro-average instead of default macro-average.
+#'
+#' @returns
+#' @export
+#'
+#' @examples
 calculate_precision <- function(x, average_type = "macro") {
   stopifnot("Object must be class 'prob'" = "prob" %in% class(x))
 

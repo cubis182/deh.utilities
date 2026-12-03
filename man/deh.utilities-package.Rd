@@ -9,11 +9,11 @@
 What the package does (one paragraph).
 }
 \author{
-\strong{Maintainer}: First Last \email{first.last@example.com}
+\strong{Maintainer}: Matthew DeHass \email{matthew-dehass@uiowa.edu}
 
 Authors:
 \itemize{
-  \item First Last \email{first.last@example.com}
+  \item Matthew DeHass \email{matthew-dehass@uiowa.edu}
 }
 
 }
