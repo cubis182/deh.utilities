@@ -282,8 +282,8 @@ fmeasure_prob <- function(x, beta = 1) {
 #' @export
 #'
 #' @return A double giving the F-measure for the object in 'x'
-fmeasure_LiblineaR <- function(x, training_data, titles, beta = 1) {
-  prob_x <- prob(x, training_data, titles)
+fmeasure_LiblineaR <- function(x, training_data, titles, labels, beta = 1) {
+  prob_x <- prob_LiblineaR(x, training_data, titles, labels)
 
   fmeasure_prob(prob_x)
 }

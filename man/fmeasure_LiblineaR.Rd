@@ -4,7 +4,7 @@
 \alias{fmeasure_LiblineaR}
 \title{fmeasure_LiblineaR}
 \usage{
-fmeasure_LiblineaR(x, training_data, titles, beta = 1)
+fmeasure_LiblineaR(x, training_data, titles, labels, beta = 1)
 }
 \arguments{
 \item{x}{LiblineaR model}
