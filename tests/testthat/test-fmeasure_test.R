@@ -1,6 +1,6 @@
 load(file = "testtrain.RData")
 
-fm_test <- fmeasure_test.LiblineaR(
+fm_test <- fmeasure_test_LiblineaR(
   model_accurate,
   model_accurate,
   test_set %>%
@@ -9,10 +9,10 @@ fm_test <- fmeasure_test.LiblineaR(
   labels = labels)
 
 
-prob1 <- prob(model_accurate, test_set %>% dplyr::select(where(is.numeric)), titles, labels)
-prob2 <- prob(model_accurate, test_set %>% dplyr::select(where(is.numeric)), titles, labels)
+prob1 <- prob_LiblineaR(model_accurate, test_set %>% dplyr::select(where(is.numeric)), titles, labels)
+prob2 <- prob_LiblineaR(model_accurate, test_set %>% dplyr::select(where(is.numeric)), titles, labels)
 
-fm_test_prob <- fmeasure_test.prob(prob1, prob2)
+fm_test_prob <- fmeasure_test_prob(prob1, prob2)
 # To test:
 # all(map_lgl(fm_test, ~ is.double(.x)))
 # length(c(fm_test$obj1_f, fm_test$obj2_f, fm_test$effect_size, fm_test$pvalue)) == 4

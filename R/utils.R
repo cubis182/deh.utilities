@@ -105,31 +105,28 @@ test_dist_equality <- function(mat, dist) {}
 
 confusion_matrix <- function(x) {}
 
-prob <- function(x, ...) {
-  UseMethod("prob")
-}
-
-#' prob.LiblineaR
+#' prob_LiblineaR
 #'
 #' Interface for passing LiblineaR predictions on to the 'prob' function to generate a report
 #'
 #' @param model A LiblineaR model
 #' @param training_data The training data set
-#' @param labels The titles (citation, used only for labeling). This is not the classification labels.
+#' @param titles The titles (citation, used only for labeling). This is not the classification labels.
+#' @param labels The correct classes for evaluating the model.
 #'
 #' @return Object of class 'prob'
 #' @export
-prob.LiblineaR <- function(model, training_data, titles, labels) {
+prob_LiblineaR <- function(model, training_data, titles, labels) {
   # may remove in the future:
   if (missing(labels)) {
     abort("New version requires both titles and labels; if this is the Corpus Caesarianum project, please pass `classifier_name_lookup[vectorized_title_segment(titles)]` to the 'labels' argument")
   }
   pred <- predict(model, training_data, proba = TRUE)
 
-  prob.list(pred, titles, labels)
+  prob_list(pred, titles, labels)
 }
 
-#' prob.list
+#' prob_list
 #'
 #' From the results of `LiblineaR::predict.LiblineaR()`, get a table summarizing the accuracy and the predicted labels alongside the true labels
 #'
@@ -139,7 +136,7 @@ prob.LiblineaR <- function(model, training_data, titles, labels) {
 #'
 #' @return An object of class "prob"
 #' @export
-prob.list <- function(predictions, titles, labels) {
+prob_list <- function(predictions, titles, labels) {
   stopifnot("`titles` is the wrong length; must match rows in predictions" = nrow(predictions) == length(titles))
   if (missing(labels)) {
     abort("New version requires both titles and labels; if this is the Corpus Caesarianum project, please pass `classifier_name_lookup[vectorized_title_segment(titles)]` to the 'labels' argument")
@@ -150,8 +147,8 @@ prob.list <- function(predictions, titles, labels) {
 
   predicted_labels <- predictions$probabilities %>%
     tibble::as_tibble() %>%
-    dplyr::select(where(is.numeric)) %>%
-    tidyr::pivot_longer(everything(), names_to = "label") %>%
+    dplyr::select(dplyr::where(is.numeric)) %>%
+    tidyr::pivot_longer(dplyr::everything(), names_to = "label") %>%
     dplyr::mutate(
       i = rep(
         1:(dplyr::n() / length(unique(label))),
@@ -193,7 +190,7 @@ report_prob <- function(x) {
 #' @param x Object of class "prob"
 #' @param average_type Character, currently must be "macro". In the future, giving "micro" will allow computing micro-average instead of default macro-average.
 #'
-#' @returns
+#' @returns A double giving the precision of the model described by 'x'
 #' @export
 #'
 #' @examples
@@ -220,6 +217,17 @@ calculate_precision <- function(x, average_type = "macro") {
   mean(precisions)
 }
 
+#' calculate_recall
+#'
+#' Given a 'prob' object, calculate the model's recall
+#'
+#' @param x Object of class 'prob'
+#' @param average_type Character, currently must be "macro". In the future, giving "micro" will allow computing micro-average instead of default macro-average.
+#'
+#' @returns A double giving the recall of the model described by 'x'
+#' @export
+#'
+#' @examples
 calculate_recall <- function(x, average_type = "macro") {
   stopifnot("Object 'x' must be class 'prob'" = "prob" %in% class(x))
 
@@ -244,18 +252,24 @@ calculate_recall <- function(x, average_type = "macro") {
   mean(recalls)
 }
 
-fmeasure <- function(x, ...) {
-  UseMethod("fmeasure")
-}
-
-
-fmeasure.prob <- function(x, beta = 1) {
+#' fmeasure_prob
+#'
+#' Generates F-measure score from 'prob' summary object
+#'
+#' @param x An object of class 'prob'
+#' @param beta Constant used to tune preference for precision or recall
+#'
+#' @returns A double giving the F-measure for the object in 'x'
+#' @export
+#'
+#' @examples
+fmeasure_prob <- function(x, beta = 1) {
   pr <- calculate_precision(x)
   re <- calculate_recall(x)
   ((beta + 1) * pr * re) / ((beta**2) * pr + re)
 }
 
-#' fmeasure.LiblineaR
+#' fmeasure_LiblineaR
 #'
 #' Given a LiblineaR model, the training data set, and the titles (citation, not author labels), generate an F-measure.
 #'
@@ -265,39 +279,36 @@ fmeasure.prob <- function(x, beta = 1) {
 #' @param titles A vector of titles which should be equal to `nrow(training_data)`
 #' @param beta Beta parameter for the F-measure, defaults to 0, which ways precision and recall equally
 #'
-#' @return A single F-measure value (double)
 #' @export
-fmeasure.LiblineaR <- function(x, training_data, titles, beta = 1) {
+#'
+#' @return A double giving the F-measure for the object in 'x'
+fmeasure_LiblineaR <- function(x, training_data, titles, beta = 1) {
   prob_x <- prob(x, training_data, titles)
 
-  fmeasure.prob(prob_x)
+  fmeasure_prob(prob_x)
 }
 
-fmeasure_test <- function(...) {
-  UseMethod("fmeasure_test")
-}
-
-#' fmeasure_test.LiblineaR
+#' fmeasure_test_LiblineaR
 #'
-#' @param model1
-#' @param model2
-#' @param training_data
-#' @param training_data2
-#' @param titles
-#' @param labels
+#' @param model1 LiblineaR model whose accuracy needs evaluation.
+#' @param model2 LiblineaR model to compare against.
+#' @param test_data Test data for model1 to make a prediction on. If a second model isn't provided, this is used for both models.
+#' @param test_data2 Test data for model2
+#' @param titles Character vector giving the titles and citations of each work
+#' @param labels Labels with the correct classifications to check against.
 #'
-#' @returns
+#' @returns A list with names $obj1_f, $obj2_f (both of which are the F-measure for each model), $effectsize, $pvalue, and $bootstrap
 #' @export
 #'
 #' @examples
-fmeasure_test.LiblineaR <- function(model1, model2, training_data, training_data2, titles, labels) {
-  if (missing(training_data2)) {
-    training_data2 <- training_data
+fmeasure_test_LiblineaR <- function(model1, model2, test_data, test_data2, titles, labels) {
+  if (missing(test_data2)) {
+    test_data2 <- test_data
   }
-  fmeasure_test.prob(prob.LiblineaR(model1, training_data, titles, labels), prob.LiblineaR(model2, training_data2, titles, labels))
+  fmeasure_test_prob(prob_LiblineaR(model1, test_data, titles, labels), prob_LiblineaR(model2, test_data2, titles, labels))
 }
 
-#' fmeasure_test
+#' fmeasure_test_prob
 #'
 #' Returns the effect size and significance of `fmeasure(prob_obj2)` - `fmeasure(prob_obj1)`. Based on the procedure in Ch. 4 of Jurafsky and Martin
 #'
@@ -306,14 +317,14 @@ fmeasure_test.LiblineaR <- function(model1, model2, training_data, training_data
 #'
 #' @return A list with names $obj1_f, $obj2_f (both of which are the F-measure for each model), $effectsize, $pvalue, and $bootstrap
 #' @export
-fmeasure_test.prob <- function(prob_obj1, prob_obj2) {
+fmeasure_test_prob <- function(prob_obj1, prob_obj2) {
   stopifnot("Both arguments must be of class 'prob'" = "prob" %in% class(prob_obj1) && "prob" %in% class(prob_obj2))
   if (nrow(prob_obj1) != nrow(prob_obj2)) {
     warning("Objects have different length of observations; ignore this if intentionally giving two separate models on different data sets")
   }
 
   n_boot <- 1000
-  delta <- fmeasure(prob_obj2) - fmeasure(prob_obj1)
+  delta <- fmeasure_prob(prob_obj2) - fmeasure_prob(prob_obj1)
   f_deltas <- vector("numeric", n_boot)
   rows_1 <- nrow(prob_obj1)
   rows_2 <- nrow(prob_obj2)
@@ -323,15 +334,15 @@ fmeasure_test.prob <- function(prob_obj1, prob_obj2) {
   for (i in 1:n_boot) {
     row_select1 <- sample(1:rows_1, rows_1, replace = TRUE)
     row_select2 <- sample(1:rows_2, rows_2, replace = TRUE)
-    fx1 <- fmeasure(prob_obj1[row_select1, ])
-    fx2 <- fmeasure(prob_obj2[row_select2, ])
+    fx1 <- fmeasure_prob(prob_obj1[row_select1, ])
+    fx2 <- fmeasure_prob(prob_obj2[row_select2, ])
     f_deltas[i] <- fx2 - fx1
     pb$tick()
   }
 
   list(
-    obj1_f = fmeasure(prob_obj1),
-    obj2_f = fmeasure(prob_obj2),
+    obj1_f = fmeasure_prob(prob_obj1),
+    obj2_f = fmeasure_prob(prob_obj2),
     effectsize = delta,
     pvalue = length(f_deltas[f_deltas >= (2 * delta)]) / length(f_deltas),
     bootstrap = f_deltas

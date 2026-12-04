@@ -4,9 +4,9 @@
 \name{deh.utilities-package}
 \alias{deh.utilities}
 \alias{deh.utilities-package}
-\title{deh.utilities: What the Package Does (One Line, Title Case)}
+\title{deh.utilities: Utilities for use in Corpus Caesarianum and other projects}
 \description{
-What the package does (one paragraph).
+This package has a few debugging functions useful for inspecting the call stack during errors. The second section includes functions for dealing with dissimilarity matrices. Currently, the final section includes functions for dealing with LiblineaR models in the Corpus Caesarianum project.
 }
 \author{
 \strong{Maintainer}: Matthew DeHass \email{matthew-dehass@uiowa.edu}

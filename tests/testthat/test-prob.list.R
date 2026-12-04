@@ -2,7 +2,7 @@
 load("testtrain.RData")
 
 pred <- predict(model_accurate, newx = test_set %>% dplyr::select(where(is.numeric)), proba = TRUE)
-prob <- prob.list(pred, titles, labels)
+prob <- prob_list(pred, titles, labels)
 
 testthat::test_that("prob.list returns a data frame with no incomplete cases", {
   testthat::expect_all_false(purrr::map_lgl(prob, ~ any(is.na(.x))))

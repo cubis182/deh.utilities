@@ -1,11 +1,10 @@
 Package: deh.utilities
-Title: What the Package Does (One Line, Title Case)
+Title: Utilities for use in Corpus Caesarianum and other projects
 Version: 0.0.0.9000
 Authors@R: 
     person("Matthew", "DeHass", , "matthew-dehass@uiowa.edu", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+Description: This package has a few debugging functions useful for inspecting the call stack during errors. The second section includes functions for dealing with dissimilarity matrices. Currently, the final section includes functions for dealing with LiblineaR models in the Corpus Caesarianum project.
+License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -17,10 +16,11 @@ Imports:
     magrittr,
     progress,
     purrr,
-    Rcpp,
     rlang,
+    stats,
     tibble,
-    tidyr
+    tidyr,
+    utils
 LinkingTo: Rcpp
 Suggests: 
     testthat (>= 3.0.0)
