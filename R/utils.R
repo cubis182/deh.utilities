@@ -91,6 +91,32 @@ lower_size <- function(m) {
   ((nrow(m)**2) - nrow(m)) / 2
 }
 
+# TODO: Test that it can work when passed a matrix and a dist object, that it will give the correct error when passed an invalid object, such as a regular numeric vector.
+#' clear_upper_diag
+#'
+#' Fills the upper part of a distance matrix with zeroes (must be converted to matrix)
+#'
+#' @param m A numeric matrix, usually converted from distance matrix
+#'
+#' @return
+#' @export
+clear_upper_diag <- function(m) {
+  stopifnot("Matrix must be square"=nrow(m) == ncol(m))
+  if ('dist' %in% class(m))
+	  m <- as.matrix(m)
+  else if ("matrix" %notin% class(m))
+	  abort("Object is of class {class(m)}, must be of class 'matrix' or 'dist'")
+
+  # go through each row
+  for (row in seq(nrow(m))) {
+	  for (column in seq(ncol(m))) {
+		  if (column > row)
+			  m[row,column] <- 0
+	  }
+  }
+  m
+}
+
 vector_to_dist <- function(x, names = letters[1:num_rows_from_lower(x)]) {}
 
 

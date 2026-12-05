@@ -13,6 +13,8 @@ fmeasure_LiblineaR(x, training_data, titles, labels, beta = 1)
 
 \item{titles}{A vector of titles which should be equal to \code{nrow(training_data)}}
 
+\item{labels}{A character vector of the correct classification for each observation.}
+
 \item{beta}{Beta parameter for the F-measure, defaults to 0, which ways precision and recall equally}
 }
 \value{

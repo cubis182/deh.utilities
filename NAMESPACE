@@ -2,6 +2,7 @@
 
 export(calculate_precision)
 export(calculate_recall)
+export(clear_upper_diag)
 export(diag_dist)
 export(fmeasure_LiblineaR)
 export(fmeasure_prob)
