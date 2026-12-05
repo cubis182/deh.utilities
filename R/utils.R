@@ -23,8 +23,23 @@ inspect <- function(expr, conditions = c("message", "warning", "error")) {
 ## Matrices ---------------------------------------
 
 # TODO NEEDS TEST, make sure results are all valid row numbers (seq_along(dim(matrix)[[1]]))
+# Another test: make sure indexing the minimum (1) and maximum (nrow(matrix)) index works.
+
+
+#' indices_to_row
+#'
+#' Get row number of a matrix from the index in the underlying vector.
+#'
+#' @param indices An integer vector with indices to a matrix
+#' @param matrix The matrix the indices correspond to.
+#'
+#' @returns Numeric vector of row numbers.
+#' @export
+#'
+#' @examples
 indices_to_row <- function(indices, matrix) {
   stopifnot(is.numeric(indices) && is.matrix(matrix))
+  stopifnot("One or more indices out of range"=all(indices <= length(matrix)))
   # getting the row number this way is slightly faster than nrow()
   row_nums <- indices %% dim(matrix)[[1]]
   # Not ready yet! 0 should be replaced with the highest row number
@@ -46,6 +61,7 @@ indices_to_row <- function(indices, matrix) {
 #' @param names Names given to the rows and columns; is `letters[1:nrow]` by default
 #' @param similarity If true, flips the matrix to a similarity instead of dissimilarity matrix
 #'
+#' @export
 #' @return
 diag_dist <- function(nrow, names = letters[1:nrow], similarity = FALSE) {
   try_fetch(
@@ -277,6 +293,7 @@ fmeasure_prob <- function(x, beta = 1) {
 #' @param x LiblineaR model
 #' @param training_data Training data set
 #' @param titles A vector of titles which should be equal to `nrow(training_data)`
+#' @param labels A character vector of the correct classification for each observation.
 #' @param beta Beta parameter for the F-measure, defaults to 0, which ways precision and recall equally
 #'
 #' @export

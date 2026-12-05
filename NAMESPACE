@@ -2,10 +2,12 @@
 
 export(calculate_precision)
 export(calculate_recall)
+export(diag_dist)
 export(fmeasure_LiblineaR)
 export(fmeasure_prob)
 export(fmeasure_test_LiblineaR)
 export(fmeasure_test_prob)
+export(indices_to_row)
 export(lower_size)
 export(num_rows_from_lower_r)
 export(prob_LiblineaR)
