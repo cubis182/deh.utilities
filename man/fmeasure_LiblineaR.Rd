@@ -4,14 +4,14 @@
 \alias{fmeasure_LiblineaR}
 \title{fmeasure_LiblineaR}
 \usage{
-fmeasure_LiblineaR(x, training_data, titles, labels, beta = 1)
+fmeasure_LiblineaR(x, test_data, titles, labels, beta = 1)
 }
 \arguments{
 \item{x}{LiblineaR model}
 
-\item{training_data}{Training data set}
+\item{test_data}{Test data set}
 
-\item{titles}{A vector of titles which should be equal to \code{nrow(training_data)}}
+\item{titles}{A vector of titles which should be equal to \code{nrow(test_data)}}
 
 \item{labels}{A character vector of the correct classification for each observation.}
 
@@ -21,5 +21,5 @@ fmeasure_LiblineaR(x, training_data, titles, labels, beta = 1)
 A double giving the F-measure for the object in 'x'
 }
 \description{
-Given a LiblineaR model, the training data set, and the titles (citation, not author labels), generate an F-measure.
+Given a LiblineaR model, the test data set, and the titles (citation, not author labels), generate an F-measure.
 }

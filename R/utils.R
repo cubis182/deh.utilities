@@ -152,18 +152,18 @@ confusion_matrix <- function(x) {}
 #' Interface for passing LiblineaR predictions on to the 'prob' function to generate a report
 #'
 #' @param model A LiblineaR model
-#' @param training_data The training data set
+#' @param test_data The training data set
 #' @param titles The titles (citation, used only for labeling). This is not the classification labels.
 #' @param labels The correct classes for evaluating the model.
 #'
 #' @return Object of class 'prob'
 #' @export
-prob_LiblineaR <- function(model, training_data, titles, labels) {
+prob_LiblineaR <- function(model, test_data, titles, labels) {
   # may remove in the future:
   if (missing(labels)) {
     abort("New version requires both titles and labels; if this is the Corpus Caesarianum project, please pass `classifier_name_lookup[vectorized_title_segment(titles)]` to the 'labels' argument")
   }
-  pred <- predict(model, training_data, proba = TRUE)
+  pred <- predict(model, test_data, proba = TRUE)
 
   prob_list(pred, titles, labels)
 }
@@ -313,20 +313,20 @@ fmeasure_prob <- function(x, beta = 1) {
 
 #' fmeasure_LiblineaR
 #'
-#' Given a LiblineaR model, the training data set, and the titles (citation, not author labels), generate an F-measure.
+#' Given a LiblineaR model, the test data set, and the titles (citation, not author labels), generate an F-measure.
 #'
 #'
 #' @param x LiblineaR model
-#' @param training_data Training data set
-#' @param titles A vector of titles which should be equal to `nrow(training_data)`
+#' @param test_data Test data set
+#' @param titles A vector of titles which should be equal to `nrow(test_data)`
 #' @param labels A character vector of the correct classification for each observation.
 #' @param beta Beta parameter for the F-measure, defaults to 0, which ways precision and recall equally
 #'
 #' @export
 #'
 #' @return A double giving the F-measure for the object in 'x'
-fmeasure_LiblineaR <- function(x, training_data, titles, labels, beta = 1) {
-  prob_x <- prob_LiblineaR(x, training_data, titles, labels)
+fmeasure_LiblineaR <- function(x, test_data, titles, labels, beta = 1) {
+  prob_x <- prob_LiblineaR(x, test_data, titles, labels)
 
   fmeasure_prob(prob_x)
 }

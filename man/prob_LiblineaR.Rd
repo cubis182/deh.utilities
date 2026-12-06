@@ -4,12 +4,12 @@
 \alias{prob_LiblineaR}
 \title{prob_LiblineaR}
 \usage{
-prob_LiblineaR(model, training_data, titles, labels)
+prob_LiblineaR(model, test_data, titles, labels)
 }
 \arguments{
 \item{model}{A LiblineaR model}
 
-\item{training_data}{The training data set}
+\item{test_data}{The training data set}
 
 \item{titles}{The titles (citation, used only for labeling). This is not the classification labels.}
 
