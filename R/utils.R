@@ -391,3 +391,20 @@ fmeasure_test_prob <- function(prob_obj1, prob_obj2) {
     bootstrap = f_deltas
   )
 }
+
+## Strings -------------------------
+
+#' Wrapper applying paste after strwrap
+#'
+#' @param x A character vector of length one
+#' @param width The number of characters per line
+#'
+#' @returns A character vector of length one
+#' @export
+#'
+#' @examples
+wrap <- function(x, width = 0.9 * getOption("width"), is_markdown = FALSE) {
+  stopifnot("'x' must be vector of length 1"=length(x) == 1)
+  sep_char <- if (is_markdown) "<br/>" else "\n"
+  paste(strwrap(x, width), collapse = sep_char)
+}

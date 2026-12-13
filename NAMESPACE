@@ -14,6 +14,7 @@ export(num_rows_from_lower_r)
 export(prob_LiblineaR)
 export(prob_list)
 export(report_prob)
+export(wrap)
 importFrom(LiblineaR,LiblineaR)
 importFrom(dplyr,
   everything,
