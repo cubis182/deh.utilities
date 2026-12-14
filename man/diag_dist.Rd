@@ -13,6 +13,9 @@ diag_dist(nrow, names = letters[1:nrow], similarity = FALSE)
 
 \item{similarity}{If true, flips the matrix to a similarity instead of dissimilarity matrix}
 }
+\value{
+Object of class "dist"
+}
 \description{
 Internal function. Used to generate a base dissimilarity matrix where all have the value of 1. Is content with the default \code{as.dist()} behavior, as the diagonals, upper section, etc. can be added later by modifying its attributes.
 }

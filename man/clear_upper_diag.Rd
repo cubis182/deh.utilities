@@ -9,6 +9,9 @@ clear_upper_diag(m)
 \arguments{
 \item{m}{A numeric matrix, usually converted from distance matrix}
 }
+\value{
+A numeric matrix
+}
 \description{
 Fills the upper part of a distance matrix with zeroes (must be converted to matrix)
 }

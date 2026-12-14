@@ -4,12 +4,15 @@
 \alias{wrap}
 \title{Wrapper applying paste after strwrap}
 \usage{
-wrap(x, width = 0.9 * getOption("width"))
+wrap(x, width = 0.9 * getOption("width"), is_markdown = FALSE)
 }
 \arguments{
 \item{x}{A character vector of length one}
 
 \item{width}{The number of characters per line}
+
+\item{is_markdown}{Replaces newline character with \verb{<br/>} if TRUE.
+Default is FALSE}
 }
 \value{
 A character vector of length one

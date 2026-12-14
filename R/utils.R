@@ -62,7 +62,7 @@ indices_to_row <- function(indices, matrix) {
 #' @param similarity If true, flips the matrix to a similarity instead of dissimilarity matrix
 #'
 #' @export
-#' @return
+#' @return Object of class "dist"
 diag_dist <- function(nrow, names = letters[1:nrow], similarity = FALSE) {
   try_fetch(
     error = function(cnd) abort("Nrow must be above 0", parent = cnd),
@@ -98,7 +98,7 @@ lower_size <- function(m) {
 #'
 #' @param m A numeric matrix, usually converted from distance matrix
 #'
-#' @return
+#' @return A numeric matrix
 #' @export
 clear_upper_diag <- function(m) {
   stopifnot("Matrix must be square"=nrow(m) == ncol(m))
@@ -398,6 +398,8 @@ fmeasure_test_prob <- function(prob_obj1, prob_obj2) {
 #'
 #' @param x A character vector of length one
 #' @param width The number of characters per line
+#' @param is_markdown Replaces newline character with `<br/>` if TRUE.
+#'   Default is FALSE
 #'
 #' @returns A character vector of length one
 #' @export
